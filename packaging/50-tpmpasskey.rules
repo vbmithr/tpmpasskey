@@ -1,7 +1,7 @@
-// fidod has no login session of its own. It checks itself that the user it asks
+// tpmpasskey has no login session of its own. It checks itself that the user it asks
 // about is the active one.
 polkit.addRule(function(action, subject) {
-    if (subject.user == "fidod" &&
+    if (subject.user == "tpmpasskey" &&
         (action.id == "net.reactivated.fprint.device.verify" ||
          action.id == "net.reactivated.fprint.device.setusername")) {
         return polkit.Result.YES;

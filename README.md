@@ -1,12 +1,13 @@
-# fidod
+# tpmpasskey
 
-A FIDO2 authenticator for Linux: a virtual HID key, approval by fingerprint,
-keys held by the TPM. `fidod` is a placeholder name.
+A software FIDO2 security key for Linux: passkeys whose private keys are held by
+the TPM, approved with your fingerprint. Browsers see it as a USB key. It is
+designed not to get in the way of a real one plugged in next to it.
 
 ## Requirement: never clash with a USB security key
 
-This is why the project exists. A dongle plugged in next to fidod must work as
-if fidod were not there.
+This is why the project exists. A dongle plugged in next to tpmpasskey must work as
+if tpmpasskey were not there.
 
 - Never answer for the user. An authenticator that approves at once wins every
   "touch your key" race.
@@ -14,7 +15,7 @@ if fidod were not there.
 - Answer silent checks (`up=false`) without prompting.
 
 The rules and where they come from: [doc/coexistence.md](doc/coexistence.md).
-Registration and login work in Firefox and Chromium with fidod as the only key
+Registration and login work in Firefox and Chromium with tpmpasskey as the only key
 (2026-12-14). Not yet tested with a dongle plugged in.
 
 ## State
@@ -25,7 +26,7 @@ Registration and login work in Firefox and Chromium with fidod as the only key
 | `src/ctaphid.c`, framing (no I/O) | done; CBOR and PING only, no U2F, WINK or LOCK |
 | `src/cbor.c`, `src/ctap2.c` (no I/O) | done: getInfo, makeCredential, getAssertion, getNextAssertion, selection; no reset, PIN or extensions |
 | `src/tpm.c`, keys held by the TPM | done |
-| `src/store.c`, passkeys, counter, secret | done, in `/var/lib/fidod` |
+| `src/store.c`, passkeys, counter, secret | done, in `/var/lib/tpmpasskey` |
 | `src/fprint.c`, approval by fingerprint | done |
 | `src/events.c`, `src/helper.c`, notification of what asks | done |
 
@@ -35,30 +36,30 @@ The fingerprint check is made only for the user of the active local session on
 ## Install
 
     cd packaging/arch && makepkg -f
-    sudo pacman -U fidod-*.pkg.tar.zst
-    sudo systemctl enable --now fidod
+    sudo pacman -U tpmpasskey-*.pkg.tar.zst
+    sudo systemctl enable --now tpmpasskey
 
 A request is approved by touching the fingerprint reader, with a finger enrolled
 by `fprintd-enroll`. To be told which site asks,
 run the helper in your session, with a notification server such as `mako`:
 
-    systemctl --user enable --now fidod-helper
+    systemctl --user enable --now tpmpasskey-helper
 
 It only informs: nothing it does or fails to do approves a request.
 
-For automated tests, `/usr/share/fidod/approve-all.conf` approves everything.
+For automated tests, `/usr/share/tpmpasskey/approve-all.conf` approves everything.
 
 ## Keys
 
 Keys cannot be copied off this machine and do not survive it: clearing the TPM,
-reinstalling without `/var/lib/fidod`, or losing the laptop loses every one.
+reinstalling without `/var/lib/tpmpasskey`, or losing the laptop loses every one.
 Register a second authenticator, such as a USB key, on any account that matters.
 
 What protects what:
 
 - The TPM keeps the private keys secret. Using one needs the installation
   secret, so a process that can open the TPM cannot sign with a credential id.
-- The TPM does not check the fingerprint: `fidod` does. Root, or anyone who
+- The TPM does not check the fingerprint: `tpmpasskey` does. Root, or anyone who
   takes over the daemon, can sign without you.
 - The authorisation values cross the bus to the TPM unencrypted.
 
@@ -66,7 +67,7 @@ What protects what:
 
     CC=clang meson setup build   # clang also builds the fuzzers
     meson test -C build
-    FIDOD_TEST_TCTI=device:/dev/tpmrm0 meson test -C build tpm  # as group tss
+    TPMPASSKEY_TEST_TCTI=device:/dev/tpmrm0 meson test -C build tpm  # as group tss
     ./build/fuzz_ctap2 -max_total_time=60     # and fuzz_ctaphid
     ./run.sh                     # sudo; then: fido2-token -L
 

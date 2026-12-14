@@ -1,7 +1,7 @@
 /* Ask fprintd whether the user at the machine touches the reader. Never blocks:
  * it runs on the sd-event loop. */
-#ifndef FIDOD_FPRINT_H
-#define FIDOD_FPRINT_H
+#ifndef TPMPASSKEY_FPRINT_H
+#define TPMPASSKEY_FPRINT_H
 
 #include <systemd/sd-event.h>
 

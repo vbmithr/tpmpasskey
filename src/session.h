@@ -1,6 +1,6 @@
 /* Who is at the machine. */
-#ifndef FIDOD_SESSION_H
-#define FIDOD_SESSION_H
+#ifndef TPMPASSKEY_SESSION_H
+#define TPMPASSKEY_SESSION_H
 
 #include <stdbool.h>
 #include <sys/types.h>

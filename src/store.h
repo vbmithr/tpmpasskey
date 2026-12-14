@@ -1,7 +1,7 @@
 /* What outlives a request: the passkeys, the signature counter and the secret
  * that ties keys to this installation. With no directory, all stays in memory. */
-#ifndef FIDOD_STORE_H
-#define FIDOD_STORE_H
+#ifndef TPMPASSKEY_STORE_H
+#define TPMPASSKEY_STORE_H
 
 #include "ctap2.h"
 

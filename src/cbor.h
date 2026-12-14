@@ -1,7 +1,7 @@
 /* The CBOR of CTAP2: definite lengths, shortest-form heads, map keys in
  * canonical order (hence unique), no tags or floats. */
-#ifndef FIDOD_CBOR_H
-#define FIDOD_CBOR_H
+#ifndef TPMPASSKEY_CBOR_H
+#define TPMPASSKEY_CBOR_H
 
 #include <stdbool.h>
 #include <stddef.h>

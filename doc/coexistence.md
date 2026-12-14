@@ -28,11 +28,11 @@ this one". Only the chosen key gets the real request.
 
 ## Rules
 
-1. No final answer unless the user did something at fidod. This includes "I
+1. No final answer unless the user did something at tpmpasskey. This includes "I
    have no such credential" and "unsupported algorithm".
 2. Never succeed on a touch probe without the user.
 3. Silent checks (`up=false`) are answered at once, from storage.
-   When fidod cannot serve a request at all (no credential, unsupported
+   When tpmpasskey cannot serve a request at all (no credential, unsupported
    algorithm), it does not scan either: it says nothing until the host cancels,
    or times out. Alone, the user sees no "not recognised", only that timeout.
 4. On `CTAPHID_CANCEL`, stop: no key created, no prompt left open.
@@ -46,13 +46,13 @@ this one". Only the chosen key gets the real request.
 Chromium sends a long `allowList` to a key in batches, sized by
 `maxCredentialCountInList` in `getInfo`: one id at a time unless that and
 `maxCredentialIdLength` are both there (`FilterAndBatchCredentialDescriptors`).
-With several batches and no match it asks the key for a touch. fidod advertises
+With several batches and no match it asks the key for a touch. tpmpasskey advertises
 16 ids of 256 bytes, so only longer lists do that. Ids longer than 256 bytes are
 dropped by Chromium before sending.
 
 ## Not verified
 
 - Firefox's pre-flight code and the contents of its dummy request.
-- What either browser shows when fidod is the only key and drops out.
+- What either browser shows when tpmpasskey is the only key and drops out.
 - The order of `NO_CREDENTIALS` and user presence in the CTAP 2.1 text (known
   only from a summary). Chromium's source says it comes after interaction.

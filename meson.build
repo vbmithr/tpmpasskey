@@ -1,4 +1,4 @@
-project('fidod', 'c',
+project('tpmpasskey', 'c',
   default_options: ['c_std=gnu11', 'warning_level=2', 'werror=true'])
 
 inc = include_directories('src')
@@ -10,31 +10,31 @@ tss = [dependency('tss2-esys'), dependency('tss2-mu'),
 ctap2 = files('src/cbor.c', 'src/ctap2.c', 'src/store.c')
 soft = files('src/soft.c')
 
-executable('fidod', 'src/main.c', 'src/ctaphid.c', 'src/uhid.c',
+executable('tpmpasskey', 'src/main.c', 'src/ctaphid.c', 'src/uhid.c',
   'src/events.c', 'src/fprint.c', 'src/session.c', 'src/tpm.c', ctap2,
   dependencies: [libsystemd, libcrypto, tss],
-  install: true, install_dir: get_option('libexecdir') / 'fidod')
+  install: true, install_dir: get_option('libexecdir') / 'tpmpasskey')
 
-executable('fidod-helper', 'src/helper.c', dependencies: libsystemd,
-  install: true, install_dir: get_option('libexecdir') / 'fidod')
+executable('tpmpasskey-helper', 'src/helper.c', dependencies: libsystemd,
+  install: true, install_dir: get_option('libexecdir') / 'tpmpasskey')
 
 paths = {'libexecdir': get_option('prefix') / get_option('libexecdir')}
 systemd = dependency('systemd')
-configure_file(input: 'packaging/fidod.service.in', output: 'fidod.service',
+configure_file(input: 'packaging/tpmpasskey.service.in', output: 'tpmpasskey.service',
   configuration: paths,
   install_dir: systemd.get_variable('systemd_system_unit_dir'))
-install_data('packaging/fidod.socket',
+install_data('packaging/tpmpasskey.socket',
   install_dir: systemd.get_variable('systemd_system_unit_dir'))
-configure_file(input: 'packaging/fidod-helper.service.in',
-  output: 'fidod-helper.service', configuration: paths,
+configure_file(input: 'packaging/tpmpasskey-helper.service.in',
+  output: 'tpmpasskey-helper.service', configuration: paths,
   install_dir: systemd.get_variable('systemd_user_unit_dir'))
 configure_file(input: 'packaging/approve-all.conf.in',
   output: 'approve-all.conf', configuration: paths,
-  install_dir: get_option('datadir') / 'fidod')
-install_data('packaging/50-fidod.rules',
+  install_dir: get_option('datadir') / 'tpmpasskey')
+install_data('packaging/50-tpmpasskey.rules',
   install_dir: get_option('datadir') / 'polkit-1' / 'rules.d')
 install_data('README.md', 'doc/coexistence.md',
-  install_dir: get_option('datadir') / 'doc' / 'fidod')
+  install_dir: get_option('datadir') / 'doc' / 'tpmpasskey')
 
 test('ctaphid',
   executable('test_ctaphid', 'tests/test_ctaphid.c', 'src/ctaphid.c',
@@ -52,7 +52,7 @@ test('events',
     include_directories: inc, dependencies: libsystemd,
     override_options: ['b_sanitize=address,undefined']))
 
-# Needs a TPM: FIDOD_TEST_TCTI=device:/dev/tpmrm0 (or swtpm:...), else skipped.
+# Needs a TPM: TPMPASSKEY_TEST_TCTI=device:/dev/tpmrm0 (or swtpm:...), else skipped.
 # It only makes temporary objects.
 test('tpm',
   executable('test_tpm', 'tests/test_tpm.c', ctap2, 'src/tpm.c',

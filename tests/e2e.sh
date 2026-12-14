@@ -2,8 +2,8 @@
 # Register and sign in with libfido2's tools against a running
 # `./run.sh --approve-after 500`, which this script does not start.
 set -eu
-dev=$(fido2-token -L | awk -F: '/\( *fidod\)/{print $1; exit}')
-[ -n "$dev" ] || { echo "fidod is not running" >&2; exit 1; }
+dev=$(fido2-token -L | awk -F: '/\( *tpmpasskey\)/{print $1; exit}')
+[ -n "$dev" ] || { echo "tpmpasskey is not running" >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 rand() { head -c 32 /dev/urandom | base64; }

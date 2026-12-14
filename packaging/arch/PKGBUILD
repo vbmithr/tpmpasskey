@@ -1,13 +1,14 @@
 # Builds the checkout this file is in, including uncommitted changes.
-pkgname=fidod
-pkgver=0.4.0
-pkgrel=2
-pkgdesc='Virtual FIDO2 security key: TPM keys, fingerprint approval'
+pkgname=tpmpasskey
+pkgver=0.5.0
+pkgrel=1
+pkgdesc='Software FIDO2 security key: passkeys in the TPM, approved by fingerprint'
 arch=(x86_64 aarch64)
 license=('LicenseRef-unlicensed')
 depends=(systemd-libs openssl tpm2-tss fprintd polkit)
 optdepends=('mako: show which site asks (or any notification server)')
 makedepends=(meson systemd)
+conflicts=(fidod) # its name until 0.4
 options=(!debug)
 
 build() {

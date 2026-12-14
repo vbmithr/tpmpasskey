@@ -1,6 +1,6 @@
 /* A virtual FIDO HID device on an open /dev/uhid descriptor. */
-#ifndef FIDOD_UHID_H
-#define FIDOD_UHID_H
+#ifndef TPMPASSKEY_UHID_H
+#define TPMPASSKEY_UHID_H
 
 #include <stdint.h>
 

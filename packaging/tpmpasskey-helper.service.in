@@ -1,8 +1,8 @@
 [Unit]
-Description=Notifications for the fidod security key
+Description=Notifications for the tpmpasskey security key
 
 [Service]
-ExecStart=@libexecdir@/fidod/fidod-helper
+ExecStart=@libexecdir@/tpmpasskey/tpmpasskey-helper
 Restart=on-failure
 NoNewPrivileges=yes
 

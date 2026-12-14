@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cancel and keepalive on a running fidod started without --approve-after."""
+"""Cancel and keepalive on a running tpmpasskey started without --approve-after."""
 import os, select, struct, sys, time
 
 fd = os.open(sys.argv[1], os.O_RDWR)

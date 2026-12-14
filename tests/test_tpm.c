@@ -42,11 +42,11 @@ int main(void)
 	static struct store store;
 	static struct tpm tpm;
 	static struct ctap2_cred cred, found[2];
-	const char *tcti = getenv("FIDOD_TEST_TCTI");
+	const char *tcti = getenv("TPMPASSKEY_TEST_TCTI");
 	const struct ctap2_backend *be = &tpm_backend;
 	uint8_t rp[32] = {1}, other[32] = {2}, digest[32] = {3};
 	uint8_t id[CTAP2_CRED_ID_MAX], x[32], y[32], sig[CTAP2_SIG_MAX];
-	char dir[] = "/tmp/fidod-test-XXXXXX";
+	char dir[] = "/tmp/tpmpasskey-test-XXXXXX";
 	size_t id_len, sig_len;
 	uint32_t a, b;
 

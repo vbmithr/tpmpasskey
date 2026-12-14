@@ -1,6 +1,6 @@
-/* fidod-helper: shows what fidod is asking for, as a desktop notification. It
+/* tpmpasskey-helper: shows what tpmpasskey is asking for, as a desktop notification. It
  * cannot approve anything. Runs in the user's session.
- * usage: fidod-helper [SOCKET] */
+ * usage: tpmpasskey-helper [SOCKET] */
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -52,7 +52,7 @@ static void show(struct helper *h, const char *summary)
 	int r;
 
 	r = sd_bus_call_method(h->bus, SERVICE, OBJECT, SERVICE, "Notify", &err,
-			       &reply, "susssasa{sv}i", "fidod", h->shown,
+			       &reply, "susssasa{sv}i", "tpmpasskey", h->shown,
 			       "auth-fingerprint", summary, h->body, 0, 1,
 			       "urgency", "y", 2, SHOW_MS);
 	if (r < 0 || sd_bus_message_read(reply, "u", &h->shown) < 0)
@@ -167,7 +167,7 @@ int main(int argc, char **argv)
 	sigset_t mask;
 	int r;
 
-	h.path = argc > 1 ? argv[1] : "/run/fidod.sock";
+	h.path = argc > 1 ? argv[1] : "/run/tpmpasskey.sock";
 	sigemptyset(&mask);
 	sigaddset(&mask, SIGINT);
 	sigaddset(&mask, SIGTERM);

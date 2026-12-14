@@ -1,8 +1,8 @@
-/* fidod: a FIDO2 authenticator as a virtual HID device.
+/* tpmpasskey: a FIDO2 authenticator as a virtual HID device.
  * Keys are held by the TPM; passkeys and a counter in $STATE_DIRECTORY, which
  * systemd sets. The user approves a request with their finger. --approve-after MS approves without asking, for tests only: it then
  * beats any real security key to the answer.
- * usage: fidod [--approve-after MS] */
+ * usage: tpmpasskey [--approve-after MS] */
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -213,7 +213,7 @@ static int on_uhid(sd_event_source *s, int fd, uint32_t revents, void *userdata)
 }
 
 /* systemd passes the open device (OpenFile=/dev/uhid:uhid), so that the daemon
- * needs no rights on it, and the socket for the helper (fidod.socket). Without
+ * needs no rights on it, and the socket for the helper (tpmpasskey.socket). Without
  * a device passed, for runs by hand as root, it is opened here. */
 static int inherit(int *uhid, int *events)
 {

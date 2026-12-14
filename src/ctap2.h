@@ -1,8 +1,8 @@
 /* The CTAP2 commands. No I/O: keys and passkeys are behind struct
  * ctap2_backend, and a request that needs the user is handed back to the caller
  * and run again with their answer. */
-#ifndef FIDOD_CTAP2_H
-#define FIDOD_CTAP2_H
+#ifndef TPMPASSKEY_CTAP2_H
+#define TPMPASSKEY_CTAP2_H
 
 #include <stdbool.h>
 #include <stddef.h>

@@ -1,6 +1,6 @@
 /* The backend of the tests: keys in memory, no TPM. */
-#ifndef FIDOD_SOFT_H
-#define FIDOD_SOFT_H
+#ifndef TPMPASSKEY_SOFT_H
+#define TPMPASSKEY_SOFT_H
 
 #include <openssl/evp.h>
 

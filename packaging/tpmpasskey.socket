@@ -1,0 +1,11 @@
+[Unit]
+Description=tpmpasskey events, for the session helper
+# Or a connecting helper would start a stopped tpmpasskey again. For the same reason
+# only tpmpasskey.service pulls this in: there is no [Install] section.
+PartOf=tpmpasskey.service
+
+[Socket]
+ListenSequentialPacket=/run/tpmpasskey.sock
+# Anyone may connect; tpmpasskey only talks to the user at the machine.
+SocketMode=0666
+FileDescriptorName=events

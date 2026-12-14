@@ -10,8 +10,8 @@
  *   "wrong\n"                                      that one did not match
  *   "end\n"                                        no longer wanted
  */
-#ifndef FIDOD_EVENTS_H
-#define FIDOD_EVENTS_H
+#ifndef TPMPASSKEY_EVENTS_H
+#define TPMPASSKEY_EVENTS_H
 
 #include <stdbool.h>
 #include <systemd/sd-event.h>

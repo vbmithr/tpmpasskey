@@ -40,7 +40,7 @@ int uhid_create(int fd)
 {
 	struct uhid_event ev = {.type = UHID_CREATE2};
 
-	strcpy((char *)ev.u.create2.name, "fidod");
+	strcpy((char *)ev.u.create2.name, "tpmpasskey");
 	ev.u.create2.bus = BUS_USB;
 	ev.u.create2.vendor = VENDOR;
 	ev.u.create2.product = PRODUCT;

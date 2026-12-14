@@ -1,14 +1,14 @@
 [Unit]
-Description=fidod virtual FIDO2 security key
-Documentation=file:///usr/share/doc/fidod/README.md
-After=systemd-modules-load.service dev-tpmrm0.device fidod.socket
+Description=tpmpasskey virtual FIDO2 security key
+Documentation=file:///usr/share/doc/tpmpasskey/README.md
+After=systemd-modules-load.service dev-tpmrm0.device tpmpasskey.socket
 Wants=dev-tpmrm0.device
-Requires=fidod.socket
+Requires=tpmpasskey.socket
 
 [Service]
 Type=exec
-ExecStart=@libexecdir@/fidod/fidod
-Sockets=fidod.socket
+ExecStart=@libexecdir@/tpmpasskey/tpmpasskey
+Sockets=tpmpasskey.socket
 Restart=on-failure
 
 # systemd opens /dev/uhid; the daemon itself has no rights on it. It opens the
@@ -18,12 +18,12 @@ DevicePolicy=closed
 DeviceAllow=/dev/uhid rw
 DeviceAllow=/dev/tpmrm0 rw
 SupplementaryGroups=tss
-StateDirectory=fidod
+StateDirectory=tpmpasskey
 StateDirectoryMode=0700
 
 # The polkit rule names this user.
 DynamicUser=yes
-User=fidod
+User=tpmpasskey
 CapabilityBoundingSet=
 NoNewPrivileges=yes
 PrivateNetwork=yes

@@ -2,8 +2,8 @@
  * current time come in, reports and requests go out through struct ctaphid_ops.
  * One transaction at a time.
  */
-#ifndef FIDOD_CTAPHID_H
-#define FIDOD_CTAPHID_H
+#ifndef TPMPASSKEY_CTAPHID_H
+#define TPMPASSKEY_CTAPHID_H
 
 #include <stdbool.h>
 #include <stddef.h>

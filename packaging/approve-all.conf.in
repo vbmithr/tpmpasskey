@@ -1,11 +1,11 @@
-# TESTS ONLY: anything running as you can then use fidod without asking.
+# TESTS ONLY: anything running as you can then use tpmpasskey without asking.
 # Turn on, until reboot:
-#   sudo install -Dm644 /usr/share/fidod/approve-all.conf \
-#     /run/systemd/system/fidod.service.d/approve-all.conf
-#   sudo systemctl daemon-reload && sudo systemctl restart fidod
+#   sudo install -Dm644 /usr/share/tpmpasskey/approve-all.conf \
+#     /run/systemd/system/tpmpasskey.service.d/approve-all.conf
+#   sudo systemctl daemon-reload && sudo systemctl restart tpmpasskey
 # Turn off:
-#   sudo rm /run/systemd/system/fidod.service.d/approve-all.conf
-#   sudo systemctl daemon-reload && sudo systemctl restart fidod
+#   sudo rm /run/systemd/system/tpmpasskey.service.d/approve-all.conf
+#   sudo systemctl daemon-reload && sudo systemctl restart tpmpasskey
 [Service]
 ExecStart=
-ExecStart=@libexecdir@/fidod/fidod --approve-after 1000
+ExecStart=@libexecdir@/tpmpasskey/tpmpasskey --approve-after 1000

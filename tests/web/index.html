@@ -1,8 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>fidod browser test</title>
+<title>tpmpasskey browser test</title>
 <style>body{font:16px sans-serif;margin:2em}button{font:inherit;margin-right:.5em}</style>
-<h1>fidod browser test</h1>
+<h1>tpmpasskey browser test</h1>
 <p><label><input type="checkbox" id="uv"> require user verification</label></p>
 <p><button id="register">Register</button><button id="signin">Sign in</button>
 <button id="passkey">Create passkey</button><button id="usepasskey">Sign in with passkey</button></p>
@@ -19,7 +19,7 @@ function log(line) {
 
 async function create(rk) {
   const c = await navigator.credentials.create({publicKey: {
-    challenge: random(), rp: {name: "fidod test"},
+    challenge: random(), rp: {name: "tpmpasskey test"},
     // A fixed id: a new passkey replaces the previous one.
     user: {id: new TextEncoder().encode("alice"), name: "alice", displayName: "Alice"},
     pubKeyCredParams: [{type: "public-key", alg: -7}],

@@ -62,7 +62,7 @@ int main(void)
 	/* An abstract address: nothing to clean up. */
 	addr_len = offsetof(struct sockaddr_un, sun_path) + 1 +
 		   snprintf(addr.sun_path + 1, sizeof(addr.sun_path) - 1,
-			    "fidod-test-%d", (int)getpid());
+			    "tpmpasskey-test-%d", (int)getpid());
 	fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_NONBLOCK, 0);
 	assert(fd >= 0 && !bind(fd, (struct sockaddr *)&addr, addr_len));
 	assert(!listen(fd, 16));

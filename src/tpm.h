@@ -10,8 +10,8 @@
  * asking the TPM. Using a key needs an authorisation value derived from the
  * installation secret and the rp hash: the id alone is useless to anything
  * else that can open the TPM. */
-#ifndef FIDOD_TPM_H
-#define FIDOD_TPM_H
+#ifndef TPMPASSKEY_TPM_H
+#define TPMPASSKEY_TPM_H
 
 #include <tss2/tss2_esys.h>
 #include <tss2/tss2_tctildr.h>
