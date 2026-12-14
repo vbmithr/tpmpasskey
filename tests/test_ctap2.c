@@ -308,6 +308,7 @@ static void test_info_and_junk(void)
 
 int main(void)
 {
+	assert(!store_open(&soft.store, NULL));
 	ctap2_init(&ctap, &soft_backend, &soft);
 	test_cbor();
 	test_register_and_sign_in();

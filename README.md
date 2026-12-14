@@ -24,9 +24,10 @@ Registration and login work in Firefox and Chromium with fidod as the only key
 | `src/uhid.c`, virtual key | done |
 | `src/ctaphid.c`, framing (no I/O) | done; CBOR and PING only, no U2F, WINK or LOCK |
 | `src/cbor.c`, `src/ctap2.c` (no I/O) | done: getInfo, makeCredential, getAssertion, getNextAssertion, selection; no reset, PIN or extensions |
-| `src/soft.c`, keys and passkeys | development only: in memory, lost on exit |
+| `src/tpm.c`, keys held by the TPM | done |
+| `src/store.c`, passkeys, counter, secret | done, in `/var/lib/fidod` |
 | `src/fprint.c`, approval by fingerprint | done |
-| TPM, store, session helper | not started |
+| Session helper (says which site asks) | not started |
 
 The fingerprint check is made only for the user of the active local session on
 `seat0`. Three wrong fingers, or 30 s, end the request with a timeout.
@@ -43,10 +44,25 @@ only sign. `journalctl -fu fidod` shows which site asks.
 
 For automated tests, `/usr/share/fidod/approve-all.conf` approves everything.
 
+## Keys
+
+Keys cannot be copied off this machine and do not survive it: clearing the TPM,
+reinstalling without `/var/lib/fidod`, or losing the laptop loses every one.
+Register a second authenticator, such as a USB key, on any account that matters.
+
+What protects what:
+
+- The TPM keeps the private keys secret. Using one needs the installation
+  secret, so a process that can open the TPM cannot sign with a credential id.
+- The TPM does not check the fingerprint: `fidod` does. Root, or anyone who
+  takes over the daemon, can sign without you.
+- The authorisation values cross the bus to the TPM unencrypted.
+
 ## Use
 
     CC=clang meson setup build   # clang also builds the fuzzers
     meson test -C build
+    FIDOD_TEST_TCTI=device:/dev/tpmrm0 meson test -C build tpm  # as group tss
     ./build/fuzz_ctap2 -max_total_time=60     # and fuzz_ctaphid
     ./run.sh                     # sudo; then: fido2-token -L
 

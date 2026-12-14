@@ -68,7 +68,7 @@ struct ctap2_backend {
 	/* The passkeys of rp_hash, newest first. */
 	size_t (*find)(void *ctx, const uint8_t rp_hash[32],
 		       struct ctap2_cred *out, size_t max);
-	uint32_t (*counter)(void *ctx); /* increases on each call */
+	int (*counter)(void *ctx, uint32_t *value); /* increases each time */
 };
 
 enum ctap2_approval {

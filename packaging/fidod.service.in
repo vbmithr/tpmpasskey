@@ -1,23 +1,29 @@
 [Unit]
 Description=fidod virtual FIDO2 security key
 Documentation=file:///usr/share/doc/fidod/README.md
-After=systemd-modules-load.service
+After=systemd-modules-load.service dev-tpmrm0.device
+Wants=dev-tpmrm0.device
 
 [Service]
 Type=exec
 ExecStart=@libexecdir@/fidod/fidod
 Restart=on-failure
 
-# systemd opens the device; the daemon itself has no rights on it.
+# systemd opens /dev/uhid; the daemon itself has no rights on it. It opens the
+# TPM, as a member of tss.
 OpenFile=/dev/uhid:uhid
+DevicePolicy=closed
 DeviceAllow=/dev/uhid rw
+DeviceAllow=/dev/tpmrm0 rw
+SupplementaryGroups=tss
+StateDirectory=fidod
+StateDirectoryMode=0700
 
 # The polkit rule names this user.
 DynamicUser=yes
 User=fidod
 CapabilityBoundingSet=
 NoNewPrivileges=yes
-PrivateDevices=yes
 PrivateNetwork=yes
 ProtectSystem=strict
 ProtectHome=yes

@@ -52,10 +52,11 @@ static size_t find(void *ctx, const uint8_t rp[32], struct ctap2_cred *out,
 	return rp[0] % (max + 1);
 }
 
-static uint32_t counter(void *ctx)
+static int counter(void *ctx, uint32_t *value)
 {
 	(void)ctx;
-	return 0xffffffff;
+	*value = 0xffffffff;
+	return 0;
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)

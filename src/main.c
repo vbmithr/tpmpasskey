@@ -1,6 +1,6 @@
 /* fidod: a FIDO2 authenticator as a virtual HID device.
- * Development build: keys are in memory. The user approves a request with their
- * finger. --approve-after MS approves without asking, for tests only: it then
+ * Keys are held by the TPM; passkeys and a counter in $STATE_DIRECTORY, which
+ * systemd sets. The user approves a request with their finger. --approve-after MS approves without asking, for tests only: it then
  * beats any real security key to the answer.
  * usage: fidod [--approve-after MS] */
 #include <errno.h>
@@ -17,7 +17,8 @@
 #include "ctap2.h"
 #include "ctaphid.h"
 #include "fprint.h"
-#include "soft.h"
+#include "store.h"
+#include "tpm.h"
 #include "uhid.h"
 
 #define APPROVAL_TIMEOUT_MS 30000
@@ -28,7 +29,8 @@ struct daemon {
 	sd_event_source *timer, *approval;
 	struct ctaphid hid;
 	struct ctap2 ctap;
-	struct soft soft;
+	struct store store;
+	struct tpm tpm;
 	struct fprint *fprint;
 	bool approve; /* without asking */
 	uint64_t approve_after_ms;
@@ -199,6 +201,7 @@ static int open_uhid(void)
 int main(int argc, char **argv)
 {
 	static struct daemon d;
+	const char *state;
 	sigset_t mask;
 	int r;
 
@@ -223,7 +226,18 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	ctaphid_init(&d.hid, &ops, &d);
-	ctap2_init(&d.ctap, &soft_backend, &d.soft);
+	state = getenv("STATE_DIRECTORY");
+	if (!state) {
+		fprintf(stderr, "STATE_DIRECTORY is not set\n");
+		return 1;
+	}
+	if ((r = store_open(&d.store, state))) {
+		fprintf(stderr, "%s: %s\n", state, strerror(-r));
+		return 1;
+	}
+	if (tpm_open(&d.tpm, NULL, &d.store))
+		return 1;
+	ctap2_init(&d.ctap, &tpm_backend, &d.tpm);
 	if ((r = sd_event_default(&d.event)) < 0 ||
 	    (r = sd_event_add_signal(d.event, NULL, SIGINT, NULL, NULL)) < 0 ||
 	    (r = sd_event_add_signal(d.event, NULL, SIGTERM, NULL, NULL)) < 0 ||
@@ -243,7 +257,8 @@ int main(int argc, char **argv)
 	fprint_stop(d.fprint);
 	sd_event_source_unref(d.timer);
 	sd_event_source_unref(d.approval);
-	soft_free(&d.soft);
+	tpm_close(&d.tpm);
+	store_close(&d.store);
 	sd_event_unref(d.event);
 	close(d.uhid); /* destroys the device */
 	return r != 0;

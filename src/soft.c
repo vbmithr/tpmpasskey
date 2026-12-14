@@ -71,41 +71,18 @@ static int sign(void *ctx, const uint8_t rp_hash[32], const uint8_t *id,
 
 static int save(void *ctx, const struct ctap2_cred *cred)
 {
-	struct soft *s = ctx;
-	size_t i;
-
-	for (i = 0; i < s->ncreds; i++) {
-		struct ctap2_cred *old = &s->creds[i];
-
-		if (old->user_id_len == cred->user_id_len &&
-		    !memcmp(old->user_id, cred->user_id, cred->user_id_len) &&
-		    !memcmp(old->rp_hash, cred->rp_hash, 32)) {
-			memmove(old, old + 1,
-				(--s->ncreds - i) * sizeof(*old));
-			break;
-		}
-	}
-	if (s->ncreds == SOFT_KEYS)
-		return -1;
-	s->creds[s->ncreds++] = *cred;
-	return 0;
+	return store_save(&((struct soft *)ctx)->store, cred);
 }
 
 static size_t find(void *ctx, const uint8_t rp_hash[32],
 		   struct ctap2_cred *out, size_t max)
 {
-	struct soft *s = ctx;
-	size_t n = 0;
-
-	for (size_t i = s->ncreds; i-- && n < max;)
-		if (!memcmp(s->creds[i].rp_hash, rp_hash, 32))
-			out[n++] = s->creds[i];
-	return n;
+	return store_find(&((struct soft *)ctx)->store, rp_hash, out, max);
 }
 
-static uint32_t counter(void *ctx)
+static int counter(void *ctx, uint32_t *value)
 {
-	return ++((struct soft *)ctx)->counter;
+	return store_counter(&((struct soft *)ctx)->store, value);
 }
 
 const struct ctap2_backend soft_backend = {create, owns, sign,
@@ -115,5 +92,6 @@ void soft_free(struct soft *s)
 {
 	for (size_t i = 0; i < s->nkeys; i++)
 		EVP_PKEY_free(s->keys[i].key);
-	s->nkeys = s->ncreds = 0;
+	s->nkeys = 0;
+	store_close(&s->store);
 }

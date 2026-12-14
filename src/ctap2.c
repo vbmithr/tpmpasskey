@@ -183,10 +183,13 @@ static int wants_es256(const struct cbor *list)
 	return es256 ? CTAP2_OK : CTAP2_ERR_UNSUPPORTED_ALGORITHM;
 }
 
-static size_t auth_data(struct call *call, uint8_t *out,
-			const uint8_t rp_hash[32], uint8_t flags)
+static int auth_data(struct call *call, uint8_t *out,
+		     const uint8_t rp_hash[32], uint8_t flags)
 {
-	uint32_t counter = call->c->be->counter(call->c->ctx);
+	uint32_t counter;
+
+	if (call->c->be->counter(call->c->ctx, &counter))
+		return CTAP2_ERR_OTHER;
 
 	memcpy(out, rp_hash, 32);
 	out[32] = flags;
@@ -194,7 +197,7 @@ static size_t auth_data(struct call *call, uint8_t *out,
 	out[34] = counter >> 16;
 	out[35] = counter >> 8;
 	out[36] = counter;
-	return 37;
+	return CTAP2_OK;
 }
 
 /* Sign authData followed by the client data hash. */
@@ -273,9 +276,10 @@ static int make_credential(struct call *call)
 	if (rk && call->c->be->save(call->c->ctx, &cred))
 		return CTAP2_ERR_KEY_STORE_FULL;
 
-	len = auth_data(call, data, cred.rp_hash,
-			FLAG_UP | FLAG_AT |
-				(call->approval == CTAP2_VERIFIED ? FLAG_UV : 0));
+	TRY(auth_data(call, data, cred.rp_hash,
+		      FLAG_UP | FLAG_AT |
+			      (call->approval == CTAP2_VERIFIED ? FLAG_UV : 0)));
+	len = 37;
 	memset(data + len, 0, 16); /* AAGUID */
 	len += 16;
 	data[len++] = cred.id_len >> 8;
@@ -318,7 +322,8 @@ static int assertion(struct call *call, const struct ctap2_cred *cred,
 	bool names = (flags & FLAG_UV) &&
 		     (total > 1 || call->c->next.n > 1);
 
-	len = auth_data(call, data, rp_hash, flags);
+	TRY(auth_data(call, data, rp_hash, flags));
+	len = 37;
 	TRY(sign(call, rp_hash, cred->id, cred->id_len, data, len, hash, sig,
 		 &sig_len));
 	cbor_put_map(&call->w, 3 + user + (total > 1));

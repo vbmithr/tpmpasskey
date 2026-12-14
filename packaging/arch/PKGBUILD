@@ -1,11 +1,11 @@
 # Builds the checkout this file is in, including uncommitted changes.
 pkgname=fidod
-pkgver=0.2.0
-pkgrel=2
-pkgdesc='Virtual FIDO2 security key (development: keys in memory)'
+pkgver=0.3.0
+pkgrel=1
+pkgdesc='Virtual FIDO2 security key: TPM keys, fingerprint approval'
 arch=(x86_64 aarch64)
 license=('LicenseRef-unlicensed')
-depends=(systemd-libs openssl fprintd polkit)
+depends=(systemd-libs openssl tpm2-tss fprintd polkit)
 makedepends=(meson systemd)
 options=(!debug)
 

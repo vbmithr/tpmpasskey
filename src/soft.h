@@ -1,11 +1,10 @@
-/* A throwaway backend for development: keys and passkeys live in memory and are
- * gone when the process exits. */
+/* The backend of the tests: keys in memory, no TPM. */
 #ifndef FIDOD_SOFT_H
 #define FIDOD_SOFT_H
 
 #include <openssl/evp.h>
 
-#include "ctap2.h"
+#include "store.h"
 
 #define SOFT_KEYS 64
 #define SOFT_ID 32
@@ -16,12 +15,11 @@ struct soft {
 		EVP_PKEY *key;
 	} keys[SOFT_KEYS];
 	size_t nkeys;
-	struct ctap2_cred creds[SOFT_KEYS]; /* oldest first */
-	size_t ncreds;
-	uint32_t counter;
+	struct store store;
 };
 
-extern const struct ctap2_backend soft_backend; /* ctx: a zeroed struct soft */
+/* ctx: a zeroed struct soft whose store is open. */
+extern const struct ctap2_backend soft_backend;
 void soft_free(struct soft *s);
 
 #endif

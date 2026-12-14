@@ -5,11 +5,14 @@ inc = include_directories('src')
 libsystemd = dependency('libsystemd')
 
 libcrypto = dependency('libcrypto')
-ctap2 = files('src/cbor.c', 'src/ctap2.c', 'src/soft.c')
+tss = [dependency('tss2-esys'), dependency('tss2-mu'),
+  dependency('tss2-tctildr'), dependency('tss2-rc')]
+ctap2 = files('src/cbor.c', 'src/ctap2.c', 'src/store.c')
+soft = files('src/soft.c')
 
 executable('fidod', 'src/main.c', 'src/ctaphid.c', 'src/uhid.c',
-  'src/fprint.c', ctap2,
-  dependencies: [libsystemd, libcrypto],
+  'src/fprint.c', 'src/tpm.c', ctap2,
+  dependencies: [libsystemd, libcrypto, tss],
   install: true, install_dir: get_option('libexecdir') / 'fidod')
 
 paths = {'libexecdir': get_option('prefix') / get_option('libexecdir')}
@@ -31,9 +34,15 @@ test('ctaphid',
     override_options: ['b_sanitize=address,undefined']))
 
 test('ctap2',
-  executable('test_ctap2', 'tests/test_ctap2.c', ctap2,
+  executable('test_ctap2', 'tests/test_ctap2.c', ctap2, soft,
     include_directories: inc, dependencies: libcrypto,
     override_options: ['b_sanitize=address,undefined']))
+
+# Needs a TPM: FIDOD_TEST_TCTI=device:/dev/tpmrm0 (or swtpm:...), else skipped.
+# It only makes temporary objects.
+test('tpm',
+  executable('test_tpm', 'tests/test_tpm.c', ctap2, 'src/tpm.c',
+    include_directories: inc, dependencies: [libcrypto, tss]))
 
 cc = meson.get_compiler('c')
 fuzz = ['-fsanitize=fuzzer,address,undefined']
