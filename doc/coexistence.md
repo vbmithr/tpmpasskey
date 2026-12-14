@@ -3,19 +3,30 @@
 Read from browser sources on 2026-12-14. What was then tried with a real dongle
 is under "Known clash".
 
-## Known clash: NEOWAVE Winkeo FIDO2 in Chromium
+## Known clash: NEOWAVE Winkeo FIDO2
 
 With the Winkeo (`1e0d:f1d0`, FIDO_2_0, PIN set) and tpmpasskey both plugged in,
-registering with the Winkeo in Chromium 159 does nothing: it does not blink,
-touching it has no effect, and the dialog stays.
+the browser often cannot use the Winkeo: it does not blink, touching it has no
+effect, and the dialog stays. Recorded with Chromium 159 and Firefox Nightly:
 
-A key that needs a PIN is not sent the real request while there is another
-authenticator. Chromium first asks it for a touch, with a dummy
-`makeCredential`: rp `.dummy`, user `dummy`, empty `pinUvAuthParam`
-(`MakeCredentialTask::GetTouchRequest`). The rp has no `name`, and the Winkeo
-answers at once with `0x14`, `MISSING_PARAMETER`, so it can never be chosen.
+| Both plugged in | Winkeo |
+|---|---|
+| Chromium, site discourages user verification | works: registration and sign-in |
+| Chromium, site asks for verification, or sign-in without a username | fails |
+| Firefox | fails |
 
-The same request sent straight to the key:
+To have the user choose between two keys, a browser first sends each a dummy
+`makeCredential`, and gives the real request only to the key that was touched.
+The Winkeo refuses the dummy at once with `0x14`, `MISSING_PARAMETER`, so it can
+never be chosen.
+
+- **Chromium** does this only when it needs a PIN: rp `.dummy`, user `dummy`,
+  empty `pinUvAuthParam` (`MakeCredentialTask::GetTouchRequest`). Otherwise the
+  Winkeo gets the real request, over U2F for a registration.
+- **Firefox** does this whenever there are two keys: rp `make.me.blink`.
+
+What the Winkeo misses is the rp `name`. Chromium's request, sent straight to
+the key:
 
 | Sent | Answer |
 |---|---|
@@ -23,10 +34,9 @@ The same request sent straight to the key:
 | with `user.displayName` | `0x14` at once |
 | with `rp.name` | waits for a touch |
 
-With the Winkeo alone, Chromium skips that step and registration works. Any
-second authenticator should set this off, not only tpmpasskey, though only
-tpmpasskey was tried. Sign-in was not tried; its handler asks for touches the
-same way (`get_assertion_request_handler.cc`).
+With the Winkeo alone there is nothing to choose, and it gets the real request.
+Any second authenticator should set this off, not only tpmpasskey, though only
+tpmpasskey was tried.
 
 tpmpasskey does nothing about it: the fault is the key's, and working around it
 would mean hiding whenever another key is plugged in. Switch it off while you use
@@ -35,8 +45,8 @@ the Winkeo, as if unplugging it:
     sudo systemctl stop tpmpasskey
     sudo systemctl start tpmpasskey   # afterwards; a reboot starts it too
 
-Firefox Nightly got as far as the Winkeo's PIN with both plugged in, then
-failed. It also failed with tpmpasskey stopped; the cause was not looked into.
+Firefox Nightly also failed with the Winkeo alone, after asking for its PIN. The
+cause was not looked into.
 
 ## Chromium
 

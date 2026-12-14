@@ -17,10 +17,11 @@ The rules and where they come from: [doc/coexistence.md](doc/coexistence.md).
 Registration and login work in Firefox and Chromium with tpmpasskey as the only
 key (2026-12-14).
 
-**Known clash:** with a NEOWAVE Winkeo FIDO2 also plugged in, Chromium cannot
-use the Winkeo, because of how that key answers. Stop tpmpasskey while you need
-it: `sudo systemctl stop tpmpasskey`. [Details](doc/coexistence.md). Other
-dongles were not tested.
+**Known clash:** with a NEOWAVE Winkeo FIDO2 also plugged in, the Winkeo cannot
+be used in Firefox, nor in Chromium on sites that ask for user verification,
+because of how that key answers. Stop tpmpasskey while you need it:
+`sudo systemctl stop tpmpasskey`. [Details](doc/coexistence.md). Other dongles
+are not covered here.
 
 ## State
 
