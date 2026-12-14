@@ -8,7 +8,19 @@ libcrypto = dependency('libcrypto')
 ctap2 = files('src/cbor.c', 'src/ctap2.c', 'src/soft.c')
 
 executable('fidod', 'src/main.c', 'src/ctaphid.c', 'src/uhid.c', ctap2,
-  dependencies: [libsystemd, libcrypto])
+  dependencies: [libsystemd, libcrypto],
+  install: true, install_dir: get_option('libexecdir') / 'fidod')
+
+paths = {'libexecdir': get_option('prefix') / get_option('libexecdir')}
+systemd = dependency('systemd')
+configure_file(input: 'packaging/fidod.service.in', output: 'fidod.service',
+  configuration: paths,
+  install_dir: systemd.get_variable('systemd_system_unit_dir'))
+configure_file(input: 'packaging/approve-all.conf.in',
+  output: 'approve-all.conf', configuration: paths,
+  install_dir: get_option('datadir') / 'fidod')
+install_data('README.md', 'doc/coexistence.md',
+  install_dir: get_option('datadir') / 'doc' / 'fidod')
 
 test('ctaphid',
   executable('test_ctaphid', 'tests/test_ctaphid.c', 'src/ctaphid.c',

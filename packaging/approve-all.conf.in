@@ -1,0 +1,11 @@
+# TESTS ONLY: anything running as you can then use fidod without asking.
+# Turn on, until reboot:
+#   sudo install -Dm644 /usr/share/fidod/approve-all.conf \
+#     /run/systemd/system/fidod.service.d/approve-all.conf
+#   sudo systemctl daemon-reload && sudo systemctl restart fidod
+# Turn off:
+#   sudo rm /run/systemd/system/fidod.service.d/approve-all.conf
+#   sudo systemctl daemon-reload && sudo systemctl restart fidod
+[Service]
+ExecStart=
+ExecStart=@libexecdir@/fidod/fidod --approve-after 1000

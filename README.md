@@ -14,7 +14,8 @@ if fidod were not there.
 - Answer silent checks (`up=false`) without prompting.
 
 The rules and where they come from: [doc/coexistence.md](doc/coexistence.md).
-Not yet tested with a dongle plugged in, or with any browser.
+Registration and login work in Firefox and Chromium with fidod as the only key
+(2026-12-14). Not yet tested with a dongle plugged in.
 
 ## State
 
@@ -29,6 +30,15 @@ Not yet tested with a dongle plugged in, or with any browser.
 Nobody is asked for approval yet: a request that needs it waits until the host
 cancels, or times out after 30 s.
 
+## Install
+
+    cd packaging/arch && makepkg -f
+    sudo pacman -U fidod-*.pkg.tar.zst
+    sudo systemctl enable --now fidod
+
+The installed service approves nothing. To test registration and login, see
+`/usr/share/fidod/approve-all.conf`.
+
 ## Use
 
     CC=clang meson setup build   # clang also builds the fuzzers
@@ -40,6 +50,7 @@ Against a running daemon:
 
     tests/hid.py /dev/hidrawN    # cancel and keepalive; with ./run.sh
     tests/e2e.sh                 # register, sign in; with the flag below
+    tests/web/serve.py           # browsers: http://localhost:8765; same flag
     ./run.sh --approve-after 500 # approves everything: tests only
 
 `run.sh` runs the daemon as a systemd `DynamicUser`. systemd opens `/dev/uhid`

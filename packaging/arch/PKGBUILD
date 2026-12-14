@@ -1,0 +1,23 @@
+# Builds the checkout this file is in, including uncommitted changes.
+pkgname=fidod
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Virtual FIDO2 security key (development: keys in memory)'
+arch=(x86_64 aarch64)
+license=('LicenseRef-unlicensed')
+depends=(systemd-libs openssl)
+makedepends=(meson systemd)
+options=(!debug)
+
+build() {
+	arch-meson "$startdir/../.." "$srcdir/build"
+	meson compile -C "$srcdir/build"
+}
+
+check() {
+	meson test -C "$srcdir/build" --print-errorlogs
+}
+
+package() {
+	meson install -C "$srcdir/build" --destdir "$pkgdir"
+}

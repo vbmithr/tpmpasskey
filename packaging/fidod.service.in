@@ -1,0 +1,40 @@
+[Unit]
+Description=fidod virtual FIDO2 security key
+Documentation=file:///usr/share/doc/fidod/README.md
+After=systemd-modules-load.service
+
+[Service]
+Type=exec
+ExecStart=@libexecdir@/fidod/fidod
+Restart=on-failure
+
+# systemd opens the device; the daemon itself has no rights on it.
+OpenFile=/dev/uhid:uhid
+DeviceAllow=/dev/uhid rw
+
+DynamicUser=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target
