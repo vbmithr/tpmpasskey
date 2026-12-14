@@ -1,8 +1,7 @@
 # tpmpasskey
 
 A software FIDO2 security key for Linux: passkeys whose private keys are held by
-the TPM, approved with your fingerprint. Browsers see it as a USB key. It is
-designed not to get in the way of a real one plugged in next to it.
+the TPM, approved with your fingerprint. Browsers see it as a USB key.
 
 ## Requirement: never clash with a USB security key
 
@@ -15,8 +14,13 @@ if tpmpasskey were not there.
 - Answer silent checks (`up=false`) without prompting.
 
 The rules and where they come from: [doc/coexistence.md](doc/coexistence.md).
-Registration and login work in Firefox and Chromium with tpmpasskey as the only key
-(2026-12-14). Not yet tested with a dongle plugged in.
+Registration and login work in Firefox and Chromium with tpmpasskey as the only
+key (2026-12-14).
+
+**Known clash:** with a NEOWAVE Winkeo FIDO2 also plugged in, Chromium cannot
+use the Winkeo, because of how that key answers. Stop tpmpasskey while you need
+it: `sudo systemctl stop tpmpasskey`. [Details](doc/coexistence.md). Other
+dongles were not tested.
 
 ## State
 
