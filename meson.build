@@ -46,6 +46,12 @@ test('ctap2',
     include_directories: inc, dependencies: libcrypto,
     override_options: ['b_sanitize=address,undefined']))
 
+# events.c with a stand-in for session.c, to say who is at the machine.
+test('events',
+  executable('test_events', 'tests/test_events.c', 'src/events.c',
+    include_directories: inc, dependencies: libsystemd,
+    override_options: ['b_sanitize=address,undefined']))
+
 # Needs a TPM: FIDOD_TEST_TCTI=device:/dev/tpmrm0 (or swtpm:...), else skipped.
 # It only makes temporary objects.
 test('tpm',

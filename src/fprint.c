@@ -85,8 +85,10 @@ static int on_started(sd_bus_message *m, void *userdata, sd_bus_error *ret)
 	struct fprint *f = userdata;
 
 	(void)ret;
-	if (!failed(f, m, "VerifyStart"))
+	if (!failed(f, m, "VerifyStart")) {
 		fprintf(stderr, "fingerprint: touch the reader\n");
+		f->done(f->ctx, FPRINT_SCANNING);
+	}
 	return 0;
 }
 

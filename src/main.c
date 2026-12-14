@@ -125,6 +125,10 @@ static void on_fingerprint(void *ctx, enum fprint_event what)
 {
 	struct daemon *d = ctx;
 
+	if (what == FPRINT_SCANNING) {
+		events_remind(&d->events);
+		return;
+	}
 	if (what == FPRINT_WRONG) {
 		events_wrong(&d->events);
 		return;
@@ -225,10 +229,14 @@ static int inherit(int *uhid, int *events)
 		free(names[i]);
 	}
 	free(names);
-	if (n < 0)
-		return n;
-	if (*uhid < 0 && (*uhid = open("/dev/uhid", O_RDWR | O_CLOEXEC)) < 0)
-		return -errno;
+	if (n < 0) {
+		fprintf(stderr, "descriptors from systemd: %s\n", strerror(-n));
+		return -1;
+	}
+	if (*uhid < 0 && (*uhid = open("/dev/uhid", O_RDWR | O_CLOEXEC)) < 0) {
+		fprintf(stderr, "open /dev/uhid: %m\n");
+		return -1;
+	}
 	return 0;
 }
 
@@ -255,10 +263,8 @@ int main(int argc, char **argv)
 	sigaddset(&mask, SIGTERM);
 	sigprocmask(SIG_BLOCK, &mask, NULL);
 
-	if ((r = inherit(&d.uhid, &events_fd))) {
-		fprintf(stderr, "open /dev/uhid: %s\n", strerror(-r));
+	if (inherit(&d.uhid, &events_fd))
 		return 1;
-	}
 	ctaphid_init(&d.hid, &ops, &d);
 	state = getenv("STATE_DIRECTORY");
 	if (!state) {

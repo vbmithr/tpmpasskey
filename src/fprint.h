@@ -8,6 +8,7 @@
 struct fprint;
 
 enum fprint_event {
+	FPRINT_SCANNING, /* waiting for a finger, maybe another user's now */
 	FPRINT_MATCH,  /* an enrolled finger of the active user */
 	FPRINT_WRONG,  /* not one; the scan goes on */
 	FPRINT_FAILED, /* too many wrong ones */
