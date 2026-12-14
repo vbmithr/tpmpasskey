@@ -61,10 +61,12 @@ static void on_request(void *ctx, uint32_t txn, const uint8_t *data,
 		ctaphid_reply(&d->hid, txn, d->resp, n);
 		return;
 	}
-	fprintf(stderr, "waiting for the user: %s\n",
+	fprintf(stderr, "%s: %s\n",
+		d->ctap.quiet ? "cannot serve, staying quiet"
+			      : "waiting for the user",
 		d->ctap.rp_id[0] ? d->ctap.rp_id : "(selection)");
 	d->waiting_txn = txn;
-	if (!d->approve) {
+	if (!d->approve && !d->ctap.quiet) {
 		d->fprint = fprint_start(d->event, on_fingerprint, d);
 		if (!d->fprint)
 			fprintf(stderr, "fingerprint: cannot start\n");

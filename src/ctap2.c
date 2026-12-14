@@ -243,8 +243,10 @@ static int make_credential(struct call *call)
 	int alg_status = wants_es256(&algs);
 
 	/* Chromium takes this answer as final, for every authenticator. */
-	if (alg_status == CTAP2_ERR_UNSUPPORTED_ALGORITHM)
+	if (alg_status == CTAP2_ERR_UNSUPPORTED_ALGORITHM) {
+		call->c->quiet = true;
 		TRY(approval(call));
+	}
 	TRY(alg_status);
 	TRY(member(p, 5, NULL, CBOR_ARRAY, &exclude, &has_exclude));
 	TRY(member(p, 7, NULL, CBOR_MAP, &options, &has_options));
@@ -390,12 +392,14 @@ static int get_assertion(struct call *call)
 				CTAP2_MAX_ASSERTIONS);
 		cred = &c->next.creds[0];
 	}
-	/* Silent checks are answered at once. Otherwise the user comes first:
+	/* Silent checks are answered at once. Otherwise say nothing for now:
 	 * Chromium reads this as "they touched the wrong key" and ends the
 	 * request on all of them. See doc/coexistence.md. */
 	if (!n) {
-		if (up)
+		if (up) {
+			c->quiet = true;
 			TRY(approval(call));
+		}
 		return CTAP2_ERR_NO_CREDENTIALS;
 	}
 
@@ -437,7 +441,7 @@ static int get_info(struct call *call)
 	static const uint8_t aaguid[16];
 	struct cbor_writer *w = &call->w;
 
-	cbor_put_map(w, 5);
+	cbor_put_map(w, 7);
 	cbor_put_int(w, 1), cbor_put_array(w, 1), cbor_put_text(w, "FIDO_2_0");
 	cbor_put_int(w, 3), cbor_put_bytes(w, aaguid, sizeof(aaguid));
 	cbor_put_int(w, 4), cbor_put_map(w, 3);
@@ -445,6 +449,10 @@ static int get_info(struct call *call)
 	cbor_put_text(w, "up"), cbor_put_bool(w, true);
 	cbor_put_text(w, "uv"), cbor_put_bool(w, true);
 	cbor_put_int(w, 5), cbor_put_int(w, CTAP2_MAX_MSG);
+	/* Without both, Chromium sends the ids one by one and, on finding none
+	 * of ours, asks for a touch. */
+	cbor_put_int(w, 7), cbor_put_int(w, CTAP2_LIST_MAX);
+	cbor_put_int(w, 8), cbor_put_int(w, CTAP2_CRED_ID_MAX);
 	cbor_put_int(w, 9), cbor_put_array(w, 1), cbor_put_text(w, "usb");
 	return CTAP2_OK;
 }
@@ -508,6 +516,7 @@ size_t ctap2_request(struct ctap2 *c, const uint8_t *req, size_t len,
 	if (req[0] != 0x08)
 		c->next.n = 0;
 	c->rp_id[0] = 0;
+	c->quiet = false;
 	memcpy(c->req, req, len);
 	c->req_len = len;
 	return run(c, CTAP2_UNASKED, now_ms, resp);

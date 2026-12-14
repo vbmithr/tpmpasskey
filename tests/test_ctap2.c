@@ -183,7 +183,7 @@ static void test_register_and_sign_in(void)
 
 	assert(run(get_req("example.com", r.id, (struct options){0}), &asked,
 		   &body) == CTAP2_OK);
-	assert(asked && !strcmp(ctap.rp_id, "example.com"));
+	assert(asked && !ctap.quiet && !strcmp(ctap.rp_id, "example.com"));
 	check_assertion(&body, r, 0x05);
 	assert(!cbor_map_int(&body, 4, &v)); /* not a passkey: no user */
 
@@ -198,10 +198,10 @@ static void test_register_and_sign_in(void)
 	 * credential is only admitted once the user has answered. */
 	assert(run(get_req("evil.example", r.id, (struct options){0}), &asked,
 		   NULL) == CTAP2_ERR_NO_CREDENTIALS);
-	assert(asked);
+	assert(asked && ctap.quiet);
 	assert(run(get_req("example.com", NULL, (struct options){0}), &asked,
 		   NULL) == CTAP2_ERR_NO_CREDENTIALS);
-	assert(asked);
+	assert(asked && ctap.quiet);
 	assert(run(get_req("evil.example", r.id,
 			   (struct options){.up_false = true}),
 		   &asked, NULL) == CTAP2_ERR_NO_CREDENTIALS);
@@ -289,8 +289,12 @@ static void test_info_and_junk(void)
 {
 	struct cbor body;
 
+	struct cbor v;
+
 	req[0] = 0x04;
 	assert(run(1, NULL, &body) == CTAP2_OK);
+	assert(cbor_map_int(&body, 7, &v) && v.val == CTAP2_LIST_MAX);
+	assert(cbor_map_int(&body, 8, &v) && v.val == CTAP2_CRED_ID_MAX);
 	req[0] = 0x0b;
 	bool asked;
 	assert(run(1, &asked, NULL) == CTAP2_OK && asked);

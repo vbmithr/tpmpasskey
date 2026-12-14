@@ -32,11 +32,23 @@ this one". Only the chosen key gets the real request.
    have no such credential" and "unsupported algorithm".
 2. Never succeed on a touch probe without the user.
 3. Silent checks (`up=false`) are answered at once, from storage.
+   When fidod cannot serve a request at all (no credential, unsupported
+   algorithm), it does not scan either: it says nothing until the host cancels,
+   or times out. Alone, the user sees no "not recognised", only that timeout.
 4. On `CTAPHID_CANCEL`, stop: no key created, no prompt left open.
 5. **For the fingerprint step:** a wrong finger or a scan nobody answers must
    not become `OPERATION_DENIED`. Use `USER_ACTION_TIMEOUT` or stay silent: the
    user may be about to touch the dongle.
 6. Do not advertise FIDO_2_1 without revisiting the Firefox path.
+
+## Credential lists
+
+Chromium sends a long `allowList` to a key in batches, sized by
+`maxCredentialCountInList` in `getInfo`: one id at a time unless that and
+`maxCredentialIdLength` are both there (`FilterAndBatchCredentialDescriptors`).
+With several batches and no match it asks the key for a touch. fidod advertises
+16 ids of 256 bytes, so only longer lists do that. Ids longer than 256 bytes are
+dropped by Chromium before sending.
 
 ## Not verified
 

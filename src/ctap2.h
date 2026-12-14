@@ -14,6 +14,7 @@
 #define CTAP2_NAME_MAX 64
 #define CTAP2_RP_ID_MAX 253
 #define CTAP2_MAX_ASSERTIONS 8
+#define CTAP2_LIST_MAX 16 /* credential ids a host may send at once */
 #define CTAP2_NEXT_TIMEOUT_MS 30000
 #define CTAP2_SIG_MAX 72 /* DER ECDSA P-256 */
 
@@ -86,6 +87,9 @@ struct ctap2 {
 	uint8_t req[CTAP2_MAX_MSG];
 	size_t req_len;
 	char rp_id[CTAP2_RP_ID_MAX + 1]; /* for the prompt; may be empty */
+	/* We cannot serve it whatever the user does: do not ask them, only wait
+	 * for the host to give up. */
+	bool quiet;
 	/* What authenticatorGetNextAssertion continues. */
 	struct {
 		struct ctap2_cred creds[CTAP2_MAX_ASSERTIONS];
@@ -97,7 +101,8 @@ struct ctap2 {
 
 void ctap2_init(struct ctap2 *c, const struct ctap2_backend *be, void *ctx);
 /* Handle a request. Returns the length of the response written to resp
- * (status byte, then CBOR), or 0 if the user has to approve it first. */
+ * (status byte, then CBOR), or 0 if it has to wait for the user first, or with
+ * c->quiet set, for nothing but the host. */
 size_t ctap2_request(struct ctap2 *c, const uint8_t *req, size_t len,
 		     uint64_t now_ms, uint8_t resp[CTAP2_MAX_MSG]);
 /* Finish the request waiting for the user. */

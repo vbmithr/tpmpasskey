@@ -1,7 +1,7 @@
 # Builds the checkout this file is in, including uncommitted changes.
 pkgname=fidod
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Virtual FIDO2 security key (development: keys in memory)'
 arch=(x86_64 aarch64)
 license=('LicenseRef-unlicensed')
