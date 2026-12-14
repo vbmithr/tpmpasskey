@@ -13,6 +13,7 @@ if fidod were not there.
 - Stop at once on `CTAPHID_CANCEL`.
 - Answer silent checks (`up=false`) without prompting.
 
+The rules and where they come from: [doc/coexistence.md](doc/coexistence.md).
 Not yet tested with a dongle plugged in, or with any browser.
 
 ## State

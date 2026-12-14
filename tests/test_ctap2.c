@@ -194,12 +194,18 @@ static void test_register_and_sign_in(void)
 	assert(!asked);
 	check_assertion(&body, r, 0x00);
 
-	/* The key is bound to its site; unknown keys are refused silently. */
+	/* The key is bound to its site. Without a silent check, not having a
+	 * credential is only admitted once the user has answered. */
 	assert(run(get_req("evil.example", r.id, (struct options){0}), &asked,
 		   NULL) == CTAP2_ERR_NO_CREDENTIALS);
-	assert(!asked);
+	assert(asked);
 	assert(run(get_req("example.com", NULL, (struct options){0}), &asked,
 		   NULL) == CTAP2_ERR_NO_CREDENTIALS);
+	assert(asked);
+	assert(run(get_req("evil.example", r.id,
+			   (struct options){.up_false = true}),
+		   &asked, NULL) == CTAP2_ERR_NO_CREDENTIALS);
+	assert(!asked);
 
 	/* Excluded: the user is asked before being told. */
 	assert(run(make_req("example.com", 1, (struct options){0}, r.id, -1),

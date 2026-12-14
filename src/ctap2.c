@@ -240,7 +240,12 @@ static int make_credential(struct call *call)
 	TRY(name_member(&user, "name", cred.name));
 	TRY(name_member(&user, "displayName", cred.display_name));
 	TRY(member(p, 4, NULL, CBOR_ARRAY, &algs, NULL));
-	TRY(wants_es256(&algs));
+	int alg_status = wants_es256(&algs);
+
+	/* Chromium takes this answer as final, for every authenticator. */
+	if (alg_status == CTAP2_ERR_UNSUPPORTED_ALGORITHM)
+		TRY(approval(call));
+	TRY(alg_status);
 	TRY(member(p, 5, NULL, CBOR_ARRAY, &exclude, &has_exclude));
 	TRY(member(p, 7, NULL, CBOR_MAP, &options, &has_options));
 	if (has_options) {
@@ -385,9 +390,14 @@ static int get_assertion(struct call *call)
 				CTAP2_MAX_ASSERTIONS);
 		cred = &c->next.creds[0];
 	}
-	/* Said without asking: browsers look for the right authenticator. */
-	if (!n)
+	/* Silent checks are answered at once. Otherwise the user comes first:
+	 * Chromium reads this as "they touched the wrong key" and ends the
+	 * request on all of them. See doc/coexistence.md. */
+	if (!n) {
+		if (up)
+			TRY(approval(call));
 		return CTAP2_ERR_NO_CREDENTIALS;
+	}
 
 	if (up) {
 		TRY(approval(call));
