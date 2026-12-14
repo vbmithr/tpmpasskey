@@ -7,8 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <systemd/sd-bus.h>
-#include <systemd/sd-login.h>
 #include <time.h>
+
+#include "session.h"
 
 #define SERVICE "net.reactivated.Fprint"
 #define DEVICE SERVICE ".Device"
@@ -19,7 +20,7 @@ struct fprint {
 	sd_event *event;
 	sd_bus *bus;
 	sd_event_source *retry;
-	fprint_done done;
+	fprint_cb done;
 	void *ctx;
 	uid_t uid;
 	char user[64], device[128], owner[64];
@@ -28,23 +29,6 @@ struct fprint {
 };
 
 static void attempt(struct fprint *f);
-
-/* The user of the active local session on seat0, the only one who may be asked.
- * The greeter does not count. */
-static bool active_user(uid_t *uid)
-{
-	char *session = NULL, *class = NULL;
-	bool ok = false;
-
-	if (sd_seat_get_active("seat0", &session, uid) >= 0 &&
-	    sd_session_get_class(session, &class) >= 0)
-		ok = !strcmp(class, "user") &&
-		     sd_session_is_remote(session) == 0 &&
-		     sd_session_is_active(session) > 0;
-	free(session);
-	free(class);
-	return ok;
-}
 
 static void disconnect(struct fprint *f)
 {
@@ -139,18 +123,19 @@ static int on_status(sd_bus_message *m, void *userdata, sd_bus_error *ret)
 	if (!done) /* swipe again, finger not centred... */
 		return 0;
 	if (!strcmp(result, "verify-match")) {
-		if (!active_user(&uid) || uid != f->uid)
+		if (!session_active_user(&uid) || uid != f->uid)
 			return again(f, "match", "the session changed");
-		f->done(f->ctx, true); /* frees f */
+		f->done(f->ctx, FPRINT_MATCH); /* frees f */
 		return 0;
 	}
 	if (strcmp(result, "verify-no-match"))
 		return again(f, "VerifyStatus", result);
 	fprintf(stderr, "fingerprint: no match\n");
 	if (++f->wrong >= WRONG_FINGERS) {
-		f->done(f->ctx, false); /* frees f */
+		f->done(f->ctx, FPRINT_FAILED); /* frees f */
 		return 0;
 	}
+	f->done(f->ctx, FPRINT_WRONG);
 	r = sd_bus_call_method_async(f->bus, NULL, SERVICE, f->device, DEVICE,
 				     "VerifyStop", on_stopped, f, "");
 	return r < 0 ? again(f, "VerifyStop", strerror(-r)) : 0;
@@ -226,7 +211,7 @@ static void attempt(struct fprint *f)
 	uid_t uid;
 	int r;
 
-	if (!active_user(&uid) || !(pw = getpwuid(uid)) ||
+	if (!session_active_user(&uid) || !(pw = getpwuid(uid)) ||
 	    strlen(pw->pw_name) >= sizeof(f->user)) {
 		again(f, "session", "no active user at this machine");
 		return;
@@ -243,7 +228,7 @@ static void attempt(struct fprint *f)
 		again(f, "system bus", strerror(-r));
 }
 
-struct fprint *fprint_start(sd_event *event, fprint_done done, void *ctx)
+struct fprint *fprint_start(sd_event *event, fprint_cb done, void *ctx)
 {
 	struct fprint *f = calloc(1, sizeof(*f));
 

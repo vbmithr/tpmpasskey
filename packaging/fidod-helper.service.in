@@ -1,0 +1,11 @@
+[Unit]
+Description=Notifications for the fidod security key
+
+[Service]
+ExecStart=@libexecdir@/fidod/fidod-helper
+Restart=on-failure
+NoNewPrivileges=yes
+
+[Install]
+# Not graphical-session.target: not every compositor starts it.
+WantedBy=default.target

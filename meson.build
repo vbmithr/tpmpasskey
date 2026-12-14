@@ -11,8 +11,11 @@ ctap2 = files('src/cbor.c', 'src/ctap2.c', 'src/store.c')
 soft = files('src/soft.c')
 
 executable('fidod', 'src/main.c', 'src/ctaphid.c', 'src/uhid.c',
-  'src/fprint.c', 'src/tpm.c', ctap2,
+  'src/events.c', 'src/fprint.c', 'src/session.c', 'src/tpm.c', ctap2,
   dependencies: [libsystemd, libcrypto, tss],
+  install: true, install_dir: get_option('libexecdir') / 'fidod')
+
+executable('fidod-helper', 'src/helper.c', dependencies: libsystemd,
   install: true, install_dir: get_option('libexecdir') / 'fidod')
 
 paths = {'libexecdir': get_option('prefix') / get_option('libexecdir')}
@@ -20,6 +23,11 @@ systemd = dependency('systemd')
 configure_file(input: 'packaging/fidod.service.in', output: 'fidod.service',
   configuration: paths,
   install_dir: systemd.get_variable('systemd_system_unit_dir'))
+install_data('packaging/fidod.socket',
+  install_dir: systemd.get_variable('systemd_system_unit_dir'))
+configure_file(input: 'packaging/fidod-helper.service.in',
+  output: 'fidod-helper.service', configuration: paths,
+  install_dir: systemd.get_variable('systemd_user_unit_dir'))
 configure_file(input: 'packaging/approve-all.conf.in',
   output: 'approve-all.conf', configuration: paths,
   install_dir: get_option('datadir') / 'fidod')

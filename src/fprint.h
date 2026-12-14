@@ -3,18 +3,22 @@
 #ifndef FIDOD_FPRINT_H
 #define FIDOD_FPRINT_H
 
-#include <stdbool.h>
 #include <systemd/sd-event.h>
 
 struct fprint;
 
-/* match: an enrolled finger of the active user. !match: too many wrong ones.
- * Anything else (reader busy, nobody logged in, fprintd gone) is retried until
+enum fprint_event {
+	FPRINT_MATCH,  /* an enrolled finger of the active user */
+	FPRINT_WRONG,  /* not one; the scan goes on */
+	FPRINT_FAILED, /* too many wrong ones */
+};
+
+/* Anything else (reader busy, nobody logged in, fprintd gone) is retried until
  * fprint_stop(). */
-typedef void (*fprint_done)(void *ctx, bool match);
+typedef void (*fprint_cb)(void *ctx, enum fprint_event what);
 
 /* NULL on lack of memory. */
-struct fprint *fprint_start(sd_event *event, fprint_done done, void *ctx);
+struct fprint *fprint_start(sd_event *event, fprint_cb done, void *ctx);
 /* Abort and free the reader. May be called from done; NULL is fine. */
 void fprint_stop(struct fprint *f);
 

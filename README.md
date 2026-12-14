@@ -27,7 +27,7 @@ Registration and login work in Firefox and Chromium with fidod as the only key
 | `src/tpm.c`, keys held by the TPM | done |
 | `src/store.c`, passkeys, counter, secret | done, in `/var/lib/fidod` |
 | `src/fprint.c`, approval by fingerprint | done |
-| Session helper (says which site asks) | not started |
+| `src/events.c`, `src/helper.c`, notification of what asks | done |
 
 The fingerprint check is made only for the user of the active local session on
 `seat0`. Three wrong fingers, or 30 s, end the request with a timeout.
@@ -39,8 +39,12 @@ The fingerprint check is made only for the user of the active local session on
     sudo systemctl enable --now fidod
 
 A request is approved by touching the fingerprint reader, with a finger enrolled
-by `fprintd-enroll`. Nothing shows a prompt yet: the browser's own dialog is the
-only sign. `journalctl -fu fidod` shows which site asks.
+by `fprintd-enroll`. To be told which site asks,
+run the helper in your session, with a notification server such as `mako`:
+
+    systemctl --user enable --now fidod-helper
+
+It only informs: nothing it does or fails to do approves a request.
 
 For automated tests, `/usr/share/fidod/approve-all.conf` approves everything.
 

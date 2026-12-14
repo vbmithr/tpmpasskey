@@ -1,0 +1,11 @@
+[Unit]
+Description=fidod events, for the session helper
+
+[Socket]
+ListenSequentialPacket=/run/fidod.sock
+# Anyone may connect; fidod only talks to the user at the machine.
+SocketMode=0666
+FileDescriptorName=events
+
+[Install]
+WantedBy=sockets.target

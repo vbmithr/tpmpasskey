@@ -16,6 +16,7 @@
 
 #include "ctap2.h"
 #include "ctaphid.h"
+#include "events.h"
 #include "fprint.h"
 #include "store.h"
 #include "tpm.h"
@@ -32,6 +33,7 @@ struct daemon {
 	struct store store;
 	struct tpm tpm;
 	struct fprint *fprint;
+	struct events events;
 	bool approve; /* without asking */
 	uint64_t approve_after_ms;
 	uint32_t waiting_txn; /* 0: nothing waits for the user */
@@ -39,7 +41,7 @@ struct daemon {
 };
 
 static uint64_t now_ms(void);
-static void on_fingerprint(void *ctx, bool match);
+static void on_fingerprint(void *ctx, enum fprint_event what);
 static int arm_timer(struct daemon *d);
 
 static void on_send(void *ctx, const uint8_t report[CTAPHID_REPORT])
@@ -49,6 +51,21 @@ static void on_send(void *ctx, const uint8_t report[CTAPHID_REPORT])
 
 	if (r < 0)
 		fprintf(stderr, "uhid send: %s\n", strerror(-r));
+}
+
+/* Tell the helper what the finger is for. */
+static void announce(struct daemon *d)
+{
+	const char *rp = d->ctap.rp_id;
+	/* Browsers ask for a touch with a made-up site. */
+	bool select = !rp[0] || !strcmp(rp, ".dummy") ||
+		      !strcmp(rp, "make.me.blink");
+
+	if (select)
+		events_ask(&d->events, "select", NULL);
+	else
+		events_ask(&d->events,
+			   d->ctap.req[0] == 0x01 ? "register" : "signin", rp);
 }
 
 static void on_request(void *ctx, uint32_t txn, const uint8_t *data,
@@ -68,6 +85,8 @@ static void on_request(void *ctx, uint32_t txn, const uint8_t *data,
 			      : "waiting for the user",
 		d->ctap.rp_id[0] ? d->ctap.rp_id : "(selection)");
 	d->waiting_txn = txn;
+	if (!d->ctap.quiet)
+		announce(d);
 	if (!d->approve && !d->ctap.quiet) {
 		d->fprint = fprint_start(d->event, on_fingerprint, d);
 		if (!d->fprint)
@@ -94,6 +113,7 @@ static void finish_approval(struct daemon *d, enum ctap2_approval answer)
 	d->waiting_txn = 0;
 	fprint_stop(d->fprint);
 	d->fprint = NULL;
+	events_end(&d->events);
 	sd_event_source_set_enabled(d->approval, SD_EVENT_OFF);
 	n = ctap2_approved(&d->ctap, answer, now_ms(), d->resp);
 	ctaphid_reply(&d->hid, txn, d->resp, n);
@@ -101,11 +121,16 @@ static void finish_approval(struct daemon *d, enum ctap2_approval answer)
 
 /* Too many wrong fingers is reported as a timeout: a denial would end the
  * request on a security key too (doc/coexistence.md). */
-static void on_fingerprint(void *ctx, bool match)
+static void on_fingerprint(void *ctx, enum fprint_event what)
 {
 	struct daemon *d = ctx;
 
-	finish_approval(d, match ? CTAP2_VERIFIED : CTAP2_TIMED_OUT);
+	if (what == FPRINT_WRONG) {
+		events_wrong(&d->events);
+		return;
+	}
+	finish_approval(d, what == FPRINT_MATCH ? CTAP2_VERIFIED
+						: CTAP2_TIMED_OUT);
 	if (arm_timer(d) < 0)
 		sd_event_exit(d->event, 1);
 }
@@ -183,25 +208,35 @@ static int on_uhid(sd_event_source *s, int fd, uint32_t revents, void *userdata)
 	return 0;
 }
 
-/* systemd passes the open device (OpenFile=/dev/uhid), so that the daemon
- * needs no rights on it. Opening it here is for runs by hand as root. */
-static int open_uhid(void)
+/* systemd passes the open device (OpenFile=/dev/uhid:uhid), so that the daemon
+ * needs no rights on it, and the socket for the helper (fidod.socket). Without
+ * a device passed, for runs by hand as root, it is opened here. */
+static int inherit(int *uhid, int *events)
 {
-	int n = sd_listen_fds(1);
-	int fd;
+	char **names = NULL;
+	int n = sd_listen_fds_with_names(1, &names);
 
-	if (n == 1)
-		return SD_LISTEN_FDS_START;
-	if (n != 0)
-		return n < 0 ? n : -EINVAL;
-	fd = open("/dev/uhid", O_RDWR | O_CLOEXEC);
-	return fd < 0 ? -errno : fd;
+	*uhid = *events = -1;
+	for (int i = 0; i < n; i++) {
+		if (!strcmp(names[i], "uhid"))
+			*uhid = SD_LISTEN_FDS_START + i;
+		else if (!strcmp(names[i], "events"))
+			*events = SD_LISTEN_FDS_START + i;
+		free(names[i]);
+	}
+	free(names);
+	if (n < 0)
+		return n;
+	if (*uhid < 0 && (*uhid = open("/dev/uhid", O_RDWR | O_CLOEXEC)) < 0)
+		return -errno;
+	return 0;
 }
 
 int main(int argc, char **argv)
 {
 	static struct daemon d;
 	const char *state;
+	int events_fd;
 	sigset_t mask;
 	int r;
 
@@ -220,9 +255,8 @@ int main(int argc, char **argv)
 	sigaddset(&mask, SIGTERM);
 	sigprocmask(SIG_BLOCK, &mask, NULL);
 
-	d.uhid = open_uhid();
-	if (d.uhid < 0) {
-		fprintf(stderr, "open /dev/uhid: %s\n", strerror(-d.uhid));
+	if ((r = inherit(&d.uhid, &events_fd))) {
+		fprintf(stderr, "open /dev/uhid: %s\n", strerror(-r));
 		return 1;
 	}
 	ctaphid_init(&d.hid, &ops, &d);
@@ -249,12 +283,14 @@ int main(int argc, char **argv)
 	    (r = sd_event_add_time(d.event, &d.approval, CLOCK_MONOTONIC, 0,
 				   1000, on_approval, &d)) < 0 ||
 	    (r = sd_event_source_set_enabled(d.approval, SD_EVENT_OFF)) < 0 ||
+	    (r = events_init(&d.events, d.event, events_fd)) < 0 ||
 	    (r = uhid_create(d.uhid)) < 0) {
 		fprintf(stderr, "setup: %s\n", strerror(-r));
 		return 1;
 	}
 	r = sd_event_loop(d.event);
 	fprint_stop(d.fprint);
+	events_close(&d.events);
 	sd_event_source_unref(d.timer);
 	sd_event_source_unref(d.approval);
 	tpm_close(&d.tpm);

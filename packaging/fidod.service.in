@@ -1,12 +1,14 @@
 [Unit]
 Description=fidod virtual FIDO2 security key
 Documentation=file:///usr/share/doc/fidod/README.md
-After=systemd-modules-load.service dev-tpmrm0.device
+After=systemd-modules-load.service dev-tpmrm0.device fidod.socket
 Wants=dev-tpmrm0.device
+Requires=fidod.socket
 
 [Service]
 Type=exec
 ExecStart=@libexecdir@/fidod/fidod
+Sockets=fidod.socket
 Restart=on-failure
 
 # systemd opens /dev/uhid; the daemon itself has no rights on it. It opens the
