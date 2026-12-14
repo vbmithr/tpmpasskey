@@ -7,7 +7,8 @@ libsystemd = dependency('libsystemd')
 libcrypto = dependency('libcrypto')
 ctap2 = files('src/cbor.c', 'src/ctap2.c', 'src/soft.c')
 
-executable('fidod', 'src/main.c', 'src/ctaphid.c', 'src/uhid.c', ctap2,
+executable('fidod', 'src/main.c', 'src/ctaphid.c', 'src/uhid.c',
+  'src/fprint.c', ctap2,
   dependencies: [libsystemd, libcrypto],
   install: true, install_dir: get_option('libexecdir') / 'fidod')
 
@@ -19,6 +20,8 @@ configure_file(input: 'packaging/fidod.service.in', output: 'fidod.service',
 configure_file(input: 'packaging/approve-all.conf.in',
   output: 'approve-all.conf', configuration: paths,
   install_dir: get_option('datadir') / 'fidod')
+install_data('packaging/50-fidod.rules',
+  install_dir: get_option('datadir') / 'polkit-1' / 'rules.d')
 install_data('README.md', 'doc/coexistence.md',
   install_dir: get_option('datadir') / 'doc' / 'fidod')
 

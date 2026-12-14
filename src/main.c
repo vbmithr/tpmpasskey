@@ -1,7 +1,6 @@
 /* fidod: a FIDO2 authenticator as a virtual HID device.
- * Development build: keys are in memory and nobody is asked for approval. A
- * request that needs it waits for the host to cancel, as an untouched key does,
- * and times out. --approve-after MS approves instead, for tests only: it then
+ * Development build: keys are in memory. The user approves a request with their
+ * finger. --approve-after MS approves without asking, for tests only: it then
  * beats any real security key to the answer.
  * usage: fidod [--approve-after MS] */
 #include <errno.h>
@@ -17,6 +16,7 @@
 
 #include "ctap2.h"
 #include "ctaphid.h"
+#include "fprint.h"
 #include "soft.h"
 #include "uhid.h"
 
@@ -29,13 +29,16 @@ struct daemon {
 	struct ctaphid hid;
 	struct ctap2 ctap;
 	struct soft soft;
-	bool approve;
+	struct fprint *fprint;
+	bool approve; /* without asking */
 	uint64_t approve_after_ms;
 	uint32_t waiting_txn; /* 0: nothing waits for the user */
 	uint8_t resp[CTAP2_MAX_MSG];
 };
 
 static uint64_t now_ms(void);
+static void on_fingerprint(void *ctx, bool match);
+static int arm_timer(struct daemon *d);
 
 static void on_send(void *ctx, const uint8_t report[CTAPHID_REPORT])
 {
@@ -61,6 +64,11 @@ static void on_request(void *ctx, uint32_t txn, const uint8_t *data,
 	fprintf(stderr, "waiting for the user: %s\n",
 		d->ctap.rp_id[0] ? d->ctap.rp_id : "(selection)");
 	d->waiting_txn = txn;
+	if (!d->approve) {
+		d->fprint = fprint_start(d->event, on_fingerprint, d);
+		if (!d->fprint)
+			fprintf(stderr, "fingerprint: cannot start\n");
+	}
 	ctaphid_set_status(&d->hid, txn, CTAPHID_UPNEEDED);
 	if ((r = sd_event_source_set_time(
 		     d->approval,
@@ -80,9 +88,22 @@ static void finish_approval(struct daemon *d, enum ctap2_approval answer)
 	size_t n;
 
 	d->waiting_txn = 0;
+	fprint_stop(d->fprint);
+	d->fprint = NULL;
 	sd_event_source_set_enabled(d->approval, SD_EVENT_OFF);
 	n = ctap2_approved(&d->ctap, answer, now_ms(), d->resp);
 	ctaphid_reply(&d->hid, txn, d->resp, n);
+}
+
+/* Too many wrong fingers is reported as a timeout: a denial would end the
+ * request on a security key too (doc/coexistence.md). */
+static void on_fingerprint(void *ctx, bool match)
+{
+	struct daemon *d = ctx;
+
+	finish_approval(d, match ? CTAP2_VERIFIED : CTAP2_TIMED_OUT);
+	if (arm_timer(d) < 0)
+		sd_event_exit(d->event, 1);
 }
 
 static void on_cancel(void *ctx, uint32_t txn)
@@ -217,6 +238,7 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	r = sd_event_loop(d.event);
+	fprint_stop(d.fprint);
 	sd_event_source_unref(d.timer);
 	sd_event_source_unref(d.approval);
 	soft_free(&d.soft);

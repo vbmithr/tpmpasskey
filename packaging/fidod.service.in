@@ -12,7 +12,9 @@ Restart=on-failure
 OpenFile=/dev/uhid:uhid
 DeviceAllow=/dev/uhid rw
 
+# The polkit rule names this user.
 DynamicUser=yes
+User=fidod
 CapabilityBoundingSet=
 NoNewPrivileges=yes
 PrivateDevices=yes

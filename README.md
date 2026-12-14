@@ -25,10 +25,11 @@ Registration and login work in Firefox and Chromium with fidod as the only key
 | `src/ctaphid.c`, framing (no I/O) | done; CBOR and PING only, no U2F, WINK or LOCK |
 | `src/cbor.c`, `src/ctap2.c` (no I/O) | done: getInfo, makeCredential, getAssertion, getNextAssertion, selection; no reset, PIN or extensions |
 | `src/soft.c`, keys and passkeys | development only: in memory, lost on exit |
-| TPM, fingerprint, store, session helper | not started (`proto/fprint`) |
+| `src/fprint.c`, approval by fingerprint | done |
+| TPM, store, session helper | not started |
 
-Nobody is asked for approval yet: a request that needs it waits until the host
-cancels, or times out after 30 s.
+The fingerprint check is made only for the user of the active local session on
+`seat0`. Three wrong fingers, or 30 s, end the request with a timeout.
 
 ## Install
 
@@ -36,8 +37,11 @@ cancels, or times out after 30 s.
     sudo pacman -U fidod-*.pkg.tar.zst
     sudo systemctl enable --now fidod
 
-The installed service approves nothing. To test registration and login, see
-`/usr/share/fidod/approve-all.conf`.
+A request is approved by touching the fingerprint reader, with a finger enrolled
+by `fprintd-enroll`. Nothing shows a prompt yet: the browser's own dialog is the
+only sign. `journalctl -fu fidod` shows which site asks.
+
+For automated tests, `/usr/share/fidod/approve-all.conf` approves everything.
 
 ## Use
 
@@ -48,7 +52,7 @@ The installed service approves nothing. To test registration and login, see
 
 Against a running daemon:
 
-    tests/hid.py /dev/hidrawN    # cancel and keepalive; with ./run.sh
+    tests/hid.py /dev/hidrawN    # cancel and keepalive; do not touch the reader
     tests/e2e.sh                 # register, sign in; with the flag below
     tests/web/serve.py           # browsers: http://localhost:8765; same flag
     ./run.sh --approve-after 500 # approves everything: tests only
