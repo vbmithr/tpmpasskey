@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fidod browser test</title>
+<style>body{font:16px sans-serif;margin:2em}button{font:inherit;margin-right:.5em}</style>
+<h1>fidod browser test</h1>
+<p><label><input type="checkbox" id="uv"> require user verification</label></p>
+<p><button id="register">Register</button><button id="signin">Sign in</button>
+<button id="passkey">Create passkey</button><button id="usepasskey">Sign in with passkey</button></p>
+<pre id="out"></pre>
+<script>
+const $ = id => document.getElementById(id);
+const random = () => crypto.getRandomValues(new Uint8Array(32));
+let last, resident;
+
+function log(line) {
+  $("out").textContent += line + "\n";
+  fetch("/log", {method: "POST", body: line});
+}
+
+async function create(rk) {
+  const c = await navigator.credentials.create({publicKey: {
+    challenge: random(), rp: {name: "fidod test"},
+    // A fixed id: a new passkey replaces the previous one.
+    user: {id: new TextEncoder().encode("alice"), name: "alice", displayName: "Alice"},
+    pubKeyCredParams: [{type: "public-key", alg: -7}],
+    authenticatorSelection: {residentKey: rk ? "required" : "discouraged",
+      userVerification: $("uv").checked ? "required" : "discouraged"},
+    attestation: "none", timeout: 20000}});
+  const key = await crypto.subtle.importKey("spki", c.response.getPublicKey(),
+    {name: "ECDSA", namedCurve: "P-256"}, false, ["verify"]);
+  return {id: c.rawId, key};
+}
+
+// WebCrypto wants r || s, WebAuthn gives DER.
+function rawSignature(der) {
+  const b = new Uint8Array(der), out = new Uint8Array(64);
+  let at = 2;
+  for (const end of [32, 64]) {
+    const len = b[at + 1];
+    const n = b.slice(at + 2, at + 2 + len).slice(-32);
+    out.set(n, end - n.length);
+    at += 2 + len;
+  }
+  return out;
+}
+
+async function get(credential, allow) {
+  const a = await navigator.credentials.get({publicKey: {
+    challenge: random(), timeout: 20000,
+    userVerification: $("uv").checked ? "required" : "discouraged",
+    allowCredentials: allow ? [{type: "public-key", id: credential.id}] : []}});
+  const r = a.response;
+  const hash = await crypto.subtle.digest("SHA-256", r.clientDataJSON);
+  const signed = new Uint8Array(await new Blob([r.authenticatorData, hash]).arrayBuffer());
+  const ok = await crypto.subtle.verify({name: "ECDSA", hash: "SHA-256"},
+    credential.key, rawSignature(r.signature), signed);
+  if (!ok) throw new Error("bad signature");
+  const flags = new Uint8Array(r.authenticatorData)[32];
+  return `signature ok, flags 0x${flags.toString(16)}`;
+}
+
+async function step(name, action) {
+  try {
+    log(`${name}: ${await action() || "ok"}`);
+  } catch (e) {
+    log(`${name}: FAILED ${e.name}: ${e.message}`);
+  }
+}
+
+const actions = {
+  register: () => step("register", async () => { last = await create(false); }),
+  signin: () => step("sign in", () => get(last, true)),
+  passkey: () => step("create passkey", async () => { resident = await create(true); }),
+  usepasskey: () => step("sign in with passkey", () => get(resident, false)),
+};
+for (const [id, action] of Object.entries(actions)) $(id).onclick = action;
+
+// ?auto runs everything once, for headless runs.
+if (location.search.startsWith("?auto")) (async () => {
+  log("start " + navigator.userAgent);
+  if (location.search.includes("uv")) $("uv").checked = true;
+  for (const action of Object.values(actions)) await action();
+  log("done");
+})();
+</script>
