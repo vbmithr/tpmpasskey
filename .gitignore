@@ -4,3 +4,5 @@ proto/fprint/fpprobe
 packaging/arch/src/
 packaging/arch/pkg/
 *.pkg.tar.zst
+result
+result-*

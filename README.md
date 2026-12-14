@@ -53,6 +53,20 @@ run the helper in your session, with a notification server such as `mako`:
 
 It only informs: nothing it does or fails to do approves a request.
 
+On NixOS, from this repository's flake:
+
+    # flake.nix
+    inputs.tpmpasskey.url = "github:vbmithr/tpmpasskey";
+    # in the system configuration
+    imports = [ inputs.tpmpasskey.nixosModules.default ];
+    services.tpmpasskey.enable = true;
+
+This also runs the helper, in every user's session, and turns on fprintd, which
+then adds the reader to every PAM service: `services.fprintd.enablePam = false`
+keeps it to tpmpasskey. `nix flake check` runs the tests, and registration and
+sign-in in a VM with an emulated TPM; `nix develop` has what the commands below
+need.
+
 For automated tests, `/usr/share/tpmpasskey/approve-all.conf` approves everything.
 
 ## Keys
