@@ -39,8 +39,10 @@ The fingerprint check is made only for the user of the active local session on
 
 ## Install
 
-    cd packaging/arch && makepkg -f
-    sudo pacman -U tpmpasskey-*.pkg.tar.zst
+On Arch Linux, from the [AUR](https://aur.archlinux.org/packages/tpmpasskey):
+
+    git clone https://aur.archlinux.org/tpmpasskey.git
+    cd tpmpasskey && makepkg -si
     sudo systemctl enable --now tpmpasskey
 
 A request is approved by touching the fingerprint reader, with a finger enrolled
@@ -85,3 +87,7 @@ Against a running daemon:
 `run.sh` runs the daemon as a systemd `DynamicUser`. systemd opens `/dev/uhid`
 and passes the descriptor (`OpenFile=`), so the daemon has no rights on it.
 `PrivateDevices=yes` then needs `DeviceAllow=/dev/uhid rw`.
+
+## License
+
+ISC, see [LICENSE](LICENSE).

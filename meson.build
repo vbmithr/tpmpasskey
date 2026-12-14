@@ -1,4 +1,5 @@
 project('tpmpasskey', 'c',
+  version: '0.5.0', license: 'ISC',
   default_options: ['c_std=gnu11', 'warning_level=2', 'werror=true'])
 
 inc = include_directories('src')
