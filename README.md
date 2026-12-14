@@ -1,0 +1,46 @@
+# fidod
+
+A FIDO2 authenticator for Linux: a virtual HID key, approval by fingerprint,
+keys held by the TPM. `fidod` is a placeholder name.
+
+## Requirement: never clash with a USB security key
+
+This is why the project exists. A dongle plugged in next to fidod must work as
+if fidod were not there.
+
+- Never answer for the user. An authenticator that approves at once wins every
+  "touch your key" race.
+- Stop at once on `CTAPHID_CANCEL`.
+- Answer silent checks (`up=false`) without prompting.
+
+Not yet tested with a dongle plugged in, or with any browser.
+
+## State
+
+| Piece | State |
+|---|---|
+| `src/uhid.c`, virtual key | done |
+| `src/ctaphid.c`, framing (no I/O) | done; CBOR and PING only, no U2F, WINK or LOCK |
+| `src/cbor.c`, `src/ctap2.c` (no I/O) | done: getInfo, makeCredential, getAssertion, getNextAssertion, selection; no reset, PIN or extensions |
+| `src/soft.c`, keys and passkeys | development only: in memory, lost on exit |
+| TPM, fingerprint, store, session helper | not started (`proto/fprint`) |
+
+Nobody is asked for approval yet: a request that needs it waits until the host
+cancels, or times out after 30 s.
+
+## Use
+
+    CC=clang meson setup build   # clang also builds the fuzzers
+    meson test -C build
+    ./build/fuzz_ctap2 -max_total_time=60     # and fuzz_ctaphid
+    ./run.sh                     # sudo; then: fido2-token -L
+
+Against a running daemon:
+
+    tests/hid.py /dev/hidrawN    # cancel and keepalive; with ./run.sh
+    tests/e2e.sh                 # register, sign in; with the flag below
+    ./run.sh --approve-after 500 # approves everything: tests only
+
+`run.sh` runs the daemon as a systemd `DynamicUser`. systemd opens `/dev/uhid`
+and passes the descriptor (`OpenFile=`), so the daemon has no rights on it.
+`PrivateDevices=yes` then needs `DeviceAllow=/dev/uhid rw`.

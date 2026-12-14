@@ -1,0 +1,8 @@
+// Prototype only: let the probe's throwaway system user verify fingerprints.
+polkit.addRule(function(action, subject) {
+    if (subject.user == "fidofp-probe" &&
+        (action.id == "net.reactivated.fprint.device.verify" ||
+         action.id == "net.reactivated.fprint.device.setusername")) {
+        return polkit.Result.YES;
+    }
+});
